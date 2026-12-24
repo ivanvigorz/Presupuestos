@@ -1,5 +1,5 @@
 // Con conexión se usa siempre la última versión; sin conexión, la copia guardada.
-const N='presupuestos-4',F=['./','index.html','config.js','datos.js','manifest.webmanifest','jspdf.umd.min.js','supabase.js','pdf.min.js','pdf.worker.min.js','logo-192.png'];
+const N='presupuestos-5',F=['./','index.html','config.js','datos.js','manifest.webmanifest','jspdf.umd.min.js','supabase.js','pdf.min.js','pdf.worker.min.js','logo-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(N).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('presupuestos-')&&x!==N).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;

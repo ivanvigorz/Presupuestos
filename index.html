@@ -41,7 +41,8 @@ main{max-width:860px;margin:auto;padding:26px 16px 150px}
 .steps button{border:0;border-bottom:6px solid var(--line);border-radius:0;background:none;padding:8px 0;font-size:clamp(14px,4vw,18px);white-space:nowrap;font-weight:500;color:var(--mut)}.steps [aria-current]{border-color:var(--red);color:var(--ink);font-weight:700}
 </style>
 <nav class="steps" id="steps" aria-label="Pasos" hidden><button data-n="1">1. Cliente</button><button data-n="2">2. Trabajos</button><button data-n="3">3. Nota</button><button data-n="4">4. Revisar</button></nav>
-<div id="s1" class="stack" hidden><h1>¿Para quién es?</h1>
+<div id="s1" class="stack" hidden><h1>¿De qué es y para quién?</h1>
+<div><label>Título del presupuesto<input id="f-title" autocomplete="off" maxlength="120" placeholder="Por ejemplo: Presupuesto de cocina"></label><div class="pick" id="t-pick"><button data-v="Presupuesto de cocina">Cocina</button><button data-v="Presupuesto de baño">Baño</button><button data-v="Presupuesto de reforma completa">Reforma completa</button></div></div>
 <label>Nombre del cliente<input id="f-name" autocomplete="off"></label><label>Dirección de la obra<input id="f-addr" autocomplete="off"></label>
 <div class="two"><label>Población<input id="f-city" autocomplete="off"></label><label>Teléfono<input id="f-tel" inputmode="tel" autocomplete="off"></label>
 <label>Número de presupuesto<input id="f-num" autocomplete="off"></label><label>Fecha<input id="f-date" type="date"></label></div></div>
@@ -142,10 +143,10 @@ let mine=[],saved=[],db=null,sample=null,step=0,undo=null,timer,saveT,Q,last=nul
 const line=(c,q,room)=>({d:c.d,g:c.g,u:c.u,p:c.p,q,room});
 const fromT=k=>(TPL[k]?.[1]||[]).flatMap(([id,q])=>{const c=mine.find(c=>c.id===id);return c?[line(c,q,TPL[k][0])]:[]});
 const nextNum=()=>{const n=Math.max(+EMP.lastNum||0,...saved.map(q=>/^\d+$/.test(q.num)?+q.num:0));return n?String(n+1):''};
-const blank=()=>{const u=saved.find(q=>!q.demo)||{};return{id:uid(),name:'',tel:'',addr:'',city:EMP.city||'',num:nextNum(),date:today(),iva:'10',valid:u.valid||'',pay:u.pay||'',notes:EMP.notes??'',lines:[]}};
-const example=()=>{const l=fromT('bano');l.forEach(x=>x.p||(x.p=950));return{...blank(),demo:true,num:'Ejemplo',name:'Marta Ruiz (ejemplo)',tel:'600 000 000',addr:'C/ Inventada, 5 - 2A',lines:l.length?l:[{d:'Picar y desescombro de baño',g:0,u:'ud',p:450,q:1,room:'Baño'}]}};
+const blank=()=>{const u=saved.find(q=>!q.demo)||{};return{id:uid(),title:'',name:'',tel:'',addr:'',city:EMP.city||'',num:nextNum(),date:today(),iva:'10',valid:u.valid||'',pay:u.pay||'',notes:EMP.notes??'',lines:[]}};
+const example=()=>{const l=fromT('bano');l.forEach(x=>x.p||(x.p=950));return{...blank(),demo:true,title:'Presupuesto de baño',num:'Ejemplo',name:'Marta Ruiz (ejemplo)',tel:'600 000 000',addr:'C/ Inventada, 5 - 2A',lines:l.length?l:[{d:'Picar y desescombro de baño',g:0,u:'ud',p:450,q:1,room:'Baño'}]}};
 Q=blank();
-const F=['name','tel','addr','city','num','date','valid','pay','notes'];
+const F=['title','name','tel','addr','city','num','date','valid','pay','notes'];
 const sums=()=>{const by=G.map((_,g)=>r2(Q.lines.filter(l=>l.g===g).reduce((s,l)=>s+amt(l),0))),base=r2(by.reduce((a,b)=>a+b,0)),iva=r2(base*Q.iva/100);return{by,base,iva,total:r2(base+iva)}};
 const dateEs=(d=Q.date)=>d?d.split('-').reverse().join('/'):'';
 const rooms=g=>{const m=new Map;Q.lines.filter(l=>l.g===g).forEach(l=>{const k=(l.room||'').trim();m.has(k)?m.get(k).push(l):m.set(k,[l])});return m};
@@ -168,16 +169,16 @@ async function store(){if(!db||Q.demo||!Q.lines.length&&!Q.name)return;if(busy){
  busy=false;if(again){again=false;store()}}
 function touch(){try{localStorage.setItem('draft',JSON.stringify(Q))}catch{}clearTimeout(saveT);saveT=setTimeout(store,900)}
 
-function draw(){verNotas();
+function draw(){press('t-pick',Q.title);verNotas();
  $('lines').innerHTML=Q.lines.length?G.map((n,g)=>{const a=Q.lines.map((l,i)=>[l,i]).filter(([l])=>l.g===g);return a.length?`<div class="g"><h3><span>${n}</span><span data-sum="${g}"></span></h3>${a.map(([l,i])=>`<div class="l"><button data-i="${i}">${esc(l.d)}<span class="mut">${esc([l.room,l.q!==1||l.u!=='ud'?qty(l)+(l.u==='ud'?' unidades':''):''].filter(Boolean).join(' · '))||'Cambiar o quitar'}</span></button><span class="pr"><input id="p${i}" data-p="${i}" inputmode="decimal" placeholder="Precio" aria-label="Precio sin IVA de ${esc(l.d)}" value="${amt(l)?show(amt(l)):''}"></span></div>`).join('')}</div>`:''}).join('')+'<p class="mut">Los precios van sin IVA. Al final se suma el 10 %.</p>':'<p class="empty">Todavía no hay trabajos.</p>';paint()}
 function paint(){const s=sums();$('total').textContent=eur(s.total);document.querySelectorAll('[data-sum]').forEach(e=>e.textContent=eur(s.by[e.dataset.sum]));
  const miss=[!Q.name&&'el nombre del cliente',!Q.num&&'el número de presupuesto',!Q.lines.length&&'los trabajos'].filter(Boolean),zero=Q.lines.filter(l=>!amt(l)).length;
  $('miss').hidden=!miss.length&&!zero;$('miss').textContent=[miss.length&&'Falta '+miss.join(', ')+'.',zero&&(zero===1?'Hay un trabajo sin precio.':`Hay ${zero} trabajos sin precio.`)].filter(Boolean).join(' ');
-$('paper').innerHTML=`<header><div>${LOGO?`<img src="${LOGO}" alt="">`:''}${CO.map(x=>`<div>${esc(x)}</div>`).join('')}</div><div><div style="text-align:right;margin-bottom:20px"><b>PRESUPUESTO${Q.num?' '+esc(Q.num):''}</b><br>${esc(dateEs())}</div>${client().map(x=>`<b style="display:block">${esc(x)}</b>`).join('')}</div></header><div class="hd"><span>Concepto / descripción</span><span>Importe</span></div>`+
+$('paper').innerHTML=`<header><div>${LOGO?`<img src="${LOGO}" alt="">`:''}${CO.map(x=>`<div>${esc(x)}</div>`).join('')}</div><div><div style="text-align:right;margin-bottom:20px"><b>PRESUPUESTO${Q.num?' '+esc(Q.num):''}</b><br>${esc(dateEs())}</div>${client().map(x=>`<b style="display:block">${esc(x)}</b>`).join('')}</div></header>${(Q.title||'').trim()?`<p style="font-size:19px;font-weight:700;margin-top:18px;overflow-wrap:anywhere">${esc(Q.title.trim())}</p>`:''}<div class="hd"><span>Concepto / descripción</span><span>Importe</span></div>`+
  G.map((n,g)=>rooms(g).size?`<h4>${n.toUpperCase()}</h4>`+[...rooms(g)].map(([r,ls])=>(r?`<h5>${esc(r)}</h5>`:'')+ls.map(l=>`<div class="r"><span>${esc(qty(l))}</span><span>${esc(l.d)}</span><span>${eur(amt(l))}</span></div>`).join('')).join('')+`<div class="r t"><span></span><span>Total ${n.toLowerCase()}</span><span>${eur(s.by[g])}</span></div>`:'').join('')+
  `<div class="hd"></div><div class="r"><span></span><span>Base imponible</span><span>${eur(s.base)}</span></div><div class="r"><span></span><span>IVA ${esc(Q.iva)} %</span><span>${eur(s.iva)}</span></div><div class="r t" style="font-size:18px"><span></span><span>TOTAL PRESUPUESTO</span><span>${eur(s.total)}</span></div>${nota().length?`<h4>NOTA</h4><p style="white-space:pre-line">${esc(nota().join('\n'))}</p>`:''}<p style="margin-top:14px;white-space:pre-line">${esc(conds().join('\n'))}</p>`}
 function home(){const c=last&&last.lines?last:null;$('h-cont').hidden=!c;if(c)$('h-who').textContent=c.name||'Sin nombre todavía';
- $('slist').innerHTML=saved.length?saved.map(q=>`<div class="item"><div><b>${esc(q.name||'Sin nombre')}</b><p class="mut">${esc([q.num&&'N.º '+q.num,dateEs(q.date),eur(+q.total||0)].filter(Boolean).join(' · '))}</p></div><div class="row"><button data-o="${esc(q.id)}">Abrir</button><button data-c="${esc(q.id)}">Copiar</button><button data-b="${esc(q.id)}">Borrar</button></div></div>`).join(''):'<p class="mut">Aquí aparecerán los que vayas haciendo. Se guardan solos.</p>'}
+ $('slist').innerHTML=saved.length?saved.map(q=>`<div class="item"><div><b>${esc(q.name||'Sin nombre')}</b><p class="mut">${esc([q.title,q.num&&'N.º '+q.num,dateEs(q.date),eur(+q.total||0)].filter(Boolean).join(' · '))}</p></div><div class="row"><button data-o="${esc(q.id)}">Abrir</button><button data-c="${esc(q.id)}">Copiar</button><button data-b="${esc(q.id)}">Borrar</button></div></div>`).join(''):'<p class="mut">Aquí aparecerán los que vayas haciendo. Se guardan solos.</p>'}
 function go(n){if(n>=3)learn();step=n;$('toast').hidden=true;for(let i=0;i<5;i++)$('s'+i).hidden=i!==n;$('steps').hidden=$('foot').hidden=$('b-home').hidden=!n;
  $('steps').querySelectorAll('button').forEach(b=>+b.dataset.n===n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
  $('b-next').textContent=n===4?'Enviar PDF':'Siguiente';if(!n){last=Q.lines.length||Q.name?Q:last;home()}else{F.forEach(k=>$('f-'+k).value=Q[k]??'');draw()}scrollTo(0,0)}
@@ -193,7 +194,8 @@ $('h-new').onclick=()=>{const q=blank();if(!notas().some(n=>n.id==='nota-base'))
 $('slist').onclick=e=>{const{o,c,b}=e.target.dataset,id=o||c||b;if(!id)return;const{total,at,...q}=structuredClone(saved.find(q=>q.id===id));
  if(o)open(q,2);if(c)open({...q,id:uid(),num:nextNum(),date:today(),demo:false,name:''},1);
  if(b){clearTimeout(saveT);if(last?.id===id)last=null;if(Q.id===id){Q=blank();try{localStorage.removeItem('draft')}catch{}}db?.doc('quotes/'+id).delete().then(()=>toast('Presupuesto borrado',()=>db.doc('quotes/'+id).set({...q,total,at})),()=>toast('No se ha podido borrar.'));home()}};
-F.forEach(k=>$('f-'+k).addEventListener('input',e=>{Q[k]=e.target.value;paint();touch()}));
+F.forEach(k=>$('f-'+k).addEventListener('input',e=>{Q[k]=e.target.value;if(k==='title')press('t-pick',Q.title);paint();touch()}));
+$('t-pick').onclick=e=>{const v=e.target.dataset.v;if(!v)return;Q.title=$('f-title').value=Q.title===v?'':v;press('t-pick',Q.title);paint();touch()};
 $('f-notes').addEventListener('input',()=>notas().forEach(n=>$('n-list').querySelector(`[data-n="${n.id}"]`)?.setAttribute('aria-pressed',puesta(n))));
 const ponNota=t=>{Q.notes=t;$('f-notes').value=t;verNotas();paint();touch()};
 $('n-save').onclick=async()=>{const d=resto();if(!limpia(Q.notes||'')){toast('Escribe primero la nota.');return $('f-notes').focus()}if(!d)return toast('Esta nota ya está guardada.');
@@ -289,7 +291,7 @@ $('i-file').onchange=async e=>{const files=[...e.target.files];e.target.value=''
 function pdf(){const D=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=18,R=192,W=['bold','italic','normal','bolditalic'];let y;
  const clean=s=>String(s).replace(/[\u00a0\u202f]/g,' ').replace(/−/g,'-'),T=(s,x,yy,st='normal',z=10,o)=>{D.setFont('helvetica',st);D.setFontSize(z);D.text(clean(s),x,yy,o)},right={align:'right'};
  const head=()=>{if(LOGO)D.addImage(LOGO,'PNG',L,12,46,22.8);CO.forEach((s,i)=>T(s,L+2,40+i*4.6,'normal',8.5));T('PRESUPUESTO'+(Q.num?' '+Q.num:''),R,20,'bold',12,right);T(dateEs(),R,25.5,'normal',10,right);
-  let cy=40;client().forEach(s=>{D.setFont('helvetica','bold');D.setFontSize(10);D.splitTextToSize(clean(s),80).forEach(x=>{T(x,112,cy,'bold',10);cy+=4.8})});y=Math.max(64,cy+4);T('CONCEPTO / DESCRIPCIÓN',L,y,'normal',10);T('IMPORTE',R,y,'normal',10,right);D.setLineWidth(.4);D.line(L,y+2,R,y+2);y+=9};
+  let cy=40;client().forEach(s=>{D.setFont('helvetica','bold');D.setFontSize(10);D.splitTextToSize(clean(s),80).forEach(x=>{T(x,112,cy,'bold',10);cy+=4.8})});y=Math.max(64,cy+4);if((Q.title||'').trim()&&D.getNumberOfPages()===1){y+=3;D.setFont('helvetica','bold');D.setFontSize(14);D.splitTextToSize(clean(Q.title.trim()),R-L).forEach(x=>{T(x,L,y,'bold',14);y+=6.5});y+=4}T('CONCEPTO / DESCRIPCIÓN',L,y,'normal',10);T('IMPORTE',R,y,'normal',10,right);D.setLineWidth(.4);D.line(L,y+2,R,y+2);y+=9};
  const need=h=>{if(y+h>278){D.addPage();head()}};head();const s=sums();
  G.forEach((n,g)=>{const rs=rooms(g);if(!rs.size)return;need(24);T(n.toUpperCase(),L,y,'bolditalic',11);y+=6.5;
   for(const[r,ls]of rs){if(r){need(14);T(r.toUpperCase(),L+16,y,'italic',9.5);y+=5.5}
@@ -301,7 +303,7 @@ function pdf(){const D=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=18,R=192,W=['b
  const n=D.getNumberOfPages();for(let i=1;i<=n;i++){D.setPage(i);if(Q.demo)T('Documento de ejemplo, sin validez',L,289,'italic',8);T(`Página ${i} de ${n}`,R,289,'normal',8,right)}return D}
 
 async function save(){if(!window.jspdf)return toast('El PDF aún se está preparando. Prueba en unos segundos.');if(!Q.lines.length)return toast('Añade algún trabajo antes de sacar el PDF.');
- const fn=('Presupuesto '+(Q.num||'')+' '+(Q.name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w -]/g,'').replace(/\s+/g,' ').trim()+'.pdf';
+ const fn=((t=>!t?'Presupuesto':/^presupuesto/i.test(t)?t:'Presupuesto '+t)((Q.title||'').trim().slice(0,60))+' '+(Q.num||'')+' '+(Q.name||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w -]/g,'').replace(/\s+/g,' ').trim()+'.pdf';
  const D=pdf(),f=new File([D.output('blob')],fn,{type:'application/pdf'}),movil=matchMedia('(pointer:coarse)').matches;
  if(movil&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
  D.save(fn);toast('PDF guardado en Descargas.')}
