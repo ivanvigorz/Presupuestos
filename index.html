@@ -37,10 +37,10 @@ main{max-width:860px;margin:auto;padding:26px 16px 150px}
 <button class="big" id="h-demo"><svg viewBox="0 0 48 48"><path d="M4 24s7-13 20-13 20 13 20 13-7 13-20 13S4 24 4 24z"/><circle cx="24" cy="24" r="6"/></svg><span>Ver un ejemplo<small>Con un cliente inventado, para practicar</small></span></button>
 <h2 style="margin-top:14px">Tus presupuestos</h2><div id="slist" class="stack" style="gap:10px"></div><p class="mut" id="sync" role="status"></p><button id="b-out" hidden style="justify-self:start;border:0;background:none;padding-inline:0;font-weight:400;text-decoration:underline">Cerrar sesión</button></div>
 <style>
-.steps{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:24px;gap:6px}
-.steps button{border:0;border-bottom:6px solid var(--line);border-radius:0;background:none;padding:8px 2px;font-weight:500;color:var(--mut)}.steps [aria-current]{border-color:var(--red);color:var(--ink);font-weight:700}
+.steps{display:grid;grid-template-columns:repeat(4,auto);margin-bottom:24px;gap:6px}
+.steps button{border:0;border-bottom:6px solid var(--line);border-radius:0;background:none;padding:8px 0;font-size:clamp(14px,4vw,18px);white-space:nowrap;font-weight:500;color:var(--mut)}.steps [aria-current]{border-color:var(--red);color:var(--ink);font-weight:700}
 </style>
-<nav class="steps" id="steps" aria-label="Pasos" hidden><button data-n="1">1. Cliente</button><button data-n="2">2. Trabajos</button><button data-n="3">3. Revisar</button></nav>
+<nav class="steps" id="steps" aria-label="Pasos" hidden><button data-n="1">1. Cliente</button><button data-n="2">2. Trabajos</button><button data-n="3">3. Nota</button><button data-n="4">4. Revisar</button></nav>
 <div id="s1" class="stack" hidden><h1>¿Para quién es?</h1>
 <label>Nombre del cliente<input id="f-name" autocomplete="off"></label><label>Dirección de la obra<input id="f-addr" autocomplete="off"></label>
 <div class="two"><label>Población<input id="f-city" autocomplete="off"></label><label>Teléfono<input id="f-tel" inputmode="tel" autocomplete="off"></label>
@@ -67,8 +67,10 @@ main{max-width:860px;margin:auto;padding:26px 16px 150px}
 .np{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px}.np button{font-weight:400;text-align:left}.np button:last-child{padding:0;text-align:center;font-size:22px}.np button.seg{font-size:14px;font-weight:700}
 .np [aria-pressed=true]{border-color:var(--red);font-weight:700}.np [aria-pressed=true]::before{content:"✓ "}
 </style>
-<div class="nota"><h2>Nota para el cliente</h2><p class="mut">Si quieres. Sale al final del presupuesto.</p>
-<label>Nota<textarea id="f-notes" rows="4" placeholder="Escribe aquí la nota"></textarea></label>
+</div>
+<div id="s3" class="stack" hidden><h1>¿Quieres añadir una nota?</h1><p>Si no hace falta, pulsa Siguiente. La nota sale al final del presupuesto.</p>
+<div class="nota">
+<label>Nota para el cliente<textarea id="f-notes" rows="4" placeholder="Escribe aquí la nota"></textarea></label>
 <button id="n-save">Guardar esta nota para otras veces</button>
 <div id="n-box"><b>Tus notas guardadas</b><p class="mut">Toca una para ponerla o quitarla.</p><div id="n-list" class="stack" style="gap:8px;margin-top:10px"></div></div></div></div>
 <style>
@@ -80,7 +82,7 @@ main{max-width:860px;margin:auto;padding:26px 16px 150px}
 .warn{background:var(--warn);border-radius:8px;padding:14px 16px}
 details{background:var(--card);border-radius:8px;padding:0 16px}summary{cursor:pointer;font-weight:700;padding:15px 0}details .stack{padding-bottom:18px}
 </style>
-<div id="s3" class="stack" hidden><h1>Repásalo antes de enviarlo</h1><div class="warn" id="miss" hidden></div>
+<div id="s4" class="stack" hidden><h1>Repásalo antes de enviarlo</h1><div class="warn" id="miss" hidden></div>
 <details><summary>Cambiar las condiciones</summary><div class="stack"><label>Validez<input id="f-valid"></label>
 <label>Forma de pago<input id="f-pay"></label></div></details>
 <div class="paper" id="paper"></div></div>
@@ -176,9 +178,9 @@ $('paper').innerHTML=`<header><div>${LOGO?`<img src="${LOGO}" alt="">`:''}${CO.m
  `<div class="hd"></div><div class="r"><span></span><span>Base imponible</span><span>${eur(s.base)}</span></div><div class="r"><span></span><span>IVA ${esc(Q.iva)} %</span><span>${eur(s.iva)}</span></div><div class="r t" style="font-size:18px"><span></span><span>TOTAL PRESUPUESTO</span><span>${eur(s.total)}</span></div>${nota().length?`<h4>NOTA</h4><p style="white-space:pre-line">${esc(nota().join('\n'))}</p>`:''}<p style="margin-top:14px;white-space:pre-line">${esc(conds().join('\n'))}</p>`}
 function home(){const c=last&&last.lines?last:null;$('h-cont').hidden=!c;if(c)$('h-who').textContent=c.name||'Sin nombre todavía';
  $('slist').innerHTML=saved.length?saved.map(q=>`<div class="item"><div><b>${esc(q.name||'Sin nombre')}</b><p class="mut">${esc([q.num&&'N.º '+q.num,dateEs(q.date),eur(+q.total||0)].filter(Boolean).join(' · '))}</p></div><div class="row"><button data-o="${esc(q.id)}">Abrir</button><button data-c="${esc(q.id)}">Copiar</button><button data-b="${esc(q.id)}">Borrar</button></div></div>`).join(''):'<p class="mut">Aquí aparecerán los que vayas haciendo. Se guardan solos.</p>'}
-function go(n){if(n===3)learn();step=n;$('toast').hidden=true;for(let i=0;i<4;i++)$('s'+i).hidden=i!==n;$('steps').hidden=$('foot').hidden=$('b-home').hidden=!n;
+function go(n){if(n>=3)learn();step=n;$('toast').hidden=true;for(let i=0;i<5;i++)$('s'+i).hidden=i!==n;$('steps').hidden=$('foot').hidden=$('b-home').hidden=!n;
  $('steps').querySelectorAll('button').forEach(b=>+b.dataset.n===n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
- $('b-next').textContent=n===3?'Enviar PDF':'Siguiente';if(!n){last=Q.lines.length||Q.name?Q:last;home()}else{F.forEach(k=>$('f-'+k).value=Q[k]??'');draw()}scrollTo(0,0)}
+ $('b-next').textContent=n===4?'Enviar PDF':'Siguiente';if(!n){last=Q.lines.length||Q.name?Q:last;home()}else{F.forEach(k=>$('f-'+k).value=Q[k]??'');draw()}scrollTo(0,0)}
 function toast(t,u){$('tt').textContent=t;undo=u;$('tb').hidden=!u;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,u?9000:4500)}
 $('tb').onclick=()=>{undo?.();$('toast').hidden=true};
 function change(msg,fn){const old=structuredClone(Q);fn();draw();touch();toast(msg,()=>{Q=old;draw();touch()})}
@@ -186,7 +188,7 @@ function open(q,n){flush();Q=q;Q.iva='10';go(n)}
 function flush(){clearTimeout(saveT);if(step)store()}
 
 $('b-home').onclick=()=>{flush();go(0)};$('b-back').onclick=()=>{if(step===1)flush();go(step-1)};$('steps').onclick=e=>{if(e.target.dataset.n)go(+e.target.dataset.n)};
-$('b-next').onclick=()=>step<3?go(step+1):save();
+$('b-next').onclick=()=>step<4?go(step+1):save();
 $('h-new').onclick=()=>{const q=blank();if(!notas().some(n=>n.id==='nota-base'))q.notes='';open(q,1)};$('h-cont').onclick=()=>open(last,Q.name?2:1);$('h-demo').onclick=()=>open(example(),2);
 $('slist').onclick=e=>{const{o,c,b}=e.target.dataset,id=o||c||b;if(!id)return;const{total,at,...q}=structuredClone(saved.find(q=>q.id===id));
  if(o)open(q,2);if(c)open({...q,id:uid(),num:nextNum(),date:today(),demo:false,name:''},1);
