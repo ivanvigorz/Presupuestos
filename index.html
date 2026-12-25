@@ -47,7 +47,7 @@ main{max-width:860px;margin:auto;padding:26px 16px 150px}
 <div class="two"><label>Población<input id="f-city" autocomplete="off"></label><label>Teléfono<input id="f-tel" inputmode="tel" autocomplete="off"></label>
 <label>Número de presupuesto<input id="f-num" autocomplete="off"></label><label>Fecha<input id="f-date" type="date"></label></div></div>
 <style>
-.g{background:var(--card);border-radius:8px;overflow:hidden}.g h3{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;font-size:19px;background:var(--btn);color:var(--btnt)}
+.g{background:var(--card);border-radius:8px;overflow:hidden}.g h3 button{border-color:currentColor;background:none;font-size:16px;min-height:44px;padding:4px 14px}.g h3 span:first-child{flex:1}.g h3{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;font-size:19px;background:var(--btn);color:var(--btnt)}
 .l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;font-weight:400;padding:13px 16px}.l b{white-space:nowrap}.l .mut{grid-column:1/-1}
 .empty{border:2px dashed var(--line);border-radius:8px;padding:22px;text-align:center}
 </style>
@@ -112,9 +112,10 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;padding:0}
 <p class="mut" id="i-off" hidden>Ahora no hay conexión: puedo leer PDF, pero no fotos.</p><p class="warn" id="i-err" role="alert" hidden></p>
 <button id="i-hand">Escribirlo a mano</button><button id="i-demo">Probar con uno inventado</button></div>
 <div id="i2" class="stack" hidden style="text-align:center;padding:30px 0"><h2 id="i-st" role="status">Leyendo el presupuesto…</h2><p class="mut">Puede tardar un minuto. No cierres esta ventana.</p><button id="i-stop">Cancelar</button></div>
-<div id="i3" class="stack" hidden>
+<div id="i4" class="stack" hidden><h2>¿Es este el PDF?</h2><p id="v-n" style="overflow-wrap:anywhere;font-weight:700"></p><div class="visor" id="v-1"></div><button id="v-z">Ver más grande</button><button class="main" id="v-ok">Sí, es este</button><button id="v-no">No, elegir otro</button></div>
+<style>.visor{max-height:52vh;overflow:auto;border:2px solid var(--line);border-radius:8px;background:#777;-webkit-overflow-scrolling:touch}.visor img{display:block;width:100%;margin-bottom:8px;background:#fff}.visor.gr img{width:230%;max-width:none}</style>
+<div id="i3" class="stack" hidden><div class="warn" id="i-w" role="alert" hidden></div><details id="v-d" hidden><summary>Ver el PDF para comparar</summary><div class="visor gr" id="v-2" style="margin-bottom:16px"></div></details>
 <fieldset><legend>¿De qué gremio es?</legend><div class="pick" id="i-g"></div></fieldset>
-<div class="warn" id="i-w" role="alert" hidden></div>
 <h2>Conceptos y precios sin IVA</h2><p class="mut">Compruébalos con el papel. Puedes corregirlos.</p><div id="i-lines" class="stack" style="gap:8px"></div><button id="i-more">Añadir otra línea</button>
 <fieldset id="i-vf"><legend>¿Los precios del papel llevan IVA?</legend><div class="pick" id="i-v"><button data-v="0">No, sin IVA</button><button data-v="10">Sí, el 10 %</button><button data-v="21">Sí, el 21 %</button></div></fieldset>
 <div class="sum"><span class="z">Total sin IVA</span><b class="z" id="i-t"></b></div>
@@ -124,6 +125,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;padding:0}
 <div class="row" id="tpl"><button data-t="bano">Poner un baño completo</button><button data-t="cocina">Poner una cocina completa</button></div>
 <label>Buscar<input id="c-s" type="search" placeholder="Por ejemplo: techo"></label><div class="pick" id="chips" style="margin:0"></div><div id="clist" class="stack" style="gap:8px"></div></div></dialog>
 
+<dialog id="d-g" aria-labelledby="g-h"><div class="dh"><h2 id="g-h"></h2><button id="g-x">Cancelar</button></div><div class="db stack"><p>¿Qué quieres quitar?</p><div id="g-op" class="stack" style="gap:10px"></div><p class="mut">Si te equivocas, podrás deshacerlo.</p></div></dialog>
 <dialog id="d-l" aria-labelledby="l-h"><div class="dh"><h2 id="l-h">Cambiar el trabajo</h2><button id="l-x">Listo</button></div><div class="db stack">
 <label>Trabajo<textarea id="l-d" rows="3"></textarea></label><label id="l-ql">Cantidad<span class="q"><button id="l-m" aria-label="Menos">−</button><input id="l-q" inputmode="decimal" aria-label="Cantidad"><button id="l-p1" aria-label="Más">+</button></span></label>
 <label id="l-pl"><span id="l-pt">Precio</span><input id="l-p" inputmode="decimal"></label><label>Estancia (baño, cocina…)<input id="l-r"></label>
@@ -170,7 +172,7 @@ async function store(){if(!db||Q.demo||!Q.lines.length&&!Q.name)return;if(busy){
 function touch(){try{localStorage.setItem('draft',JSON.stringify(Q))}catch{}clearTimeout(saveT);saveT=setTimeout(store,900)}
 
 function draw(){press('t-pick',Q.title);verNotas();
- $('lines').innerHTML=Q.lines.length?G.map((n,g)=>{const a=Q.lines.map((l,i)=>[l,i]).filter(([l])=>l.g===g);return a.length?`<div class="g"><h3><span>${n}</span><span data-sum="${g}"></span></h3>${a.map(([l,i])=>`<div class="l"><button data-i="${i}">${esc(l.d)}<span class="mut">${esc([l.room,l.q!==1||l.u!=='ud'?qty(l)+(l.u==='ud'?' unidades':''):''].filter(Boolean).join(' · '))||'Cambiar o quitar'}</span></button><span class="pr"><input id="p${i}" data-p="${i}" inputmode="decimal" placeholder="Precio" aria-label="Precio sin IVA de ${esc(l.d)}" value="${amt(l)?show(amt(l)):''}"></span></div>`).join('')}</div>`:''}).join('')+'<p class="mut">Los precios van sin IVA. Al final se suma el 10 %.</p>':'<p class="empty">Todavía no hay trabajos.</p>';paint()}
+ $('lines').innerHTML=Q.lines.length?G.map((n,g)=>{const a=Q.lines.map((l,i)=>[l,i]).filter(([l])=>l.g===g);return a.length?`<div class="g"><h3><span>${n}<br><span data-sum="${g}" style="font-weight:400"></span></span><button data-qg="${g}" aria-label="Quitar trabajos de ${n}">Quitar</button></h3>${a.map(([l,i])=>`<div class="l"><button data-i="${i}">${esc(l.d)}<span class="mut">${esc([l.room,l.q!==1||l.u!=='ud'?qty(l)+(l.u==='ud'?' unidades':''):''].filter(Boolean).join(' · '))||'Cambiar o quitar'}</span></button><span class="pr"><input id="p${i}" data-p="${i}" inputmode="decimal" placeholder="Precio" aria-label="Precio sin IVA de ${esc(l.d)}" value="${amt(l)?show(amt(l)):''}"></span></div>`).join('')}</div>`:''}).join('')+'<p class="mut">Los precios van sin IVA. Al final se suma el 10 %.</p>':'<p class="empty">Todavía no hay trabajos.</p>';paint()}
 function paint(){const s=sums();$('total').textContent=eur(s.total);document.querySelectorAll('[data-sum]').forEach(e=>e.textContent=eur(s.by[e.dataset.sum]));
  const miss=[!Q.name&&'el nombre del cliente',!Q.num&&'el número de presupuesto',!Q.lines.length&&'los trabajos'].filter(Boolean),zero=Q.lines.filter(l=>!amt(l)).length;
  $('miss').hidden=!miss.length&&!zero;$('miss').textContent=[miss.length&&'Falta '+miss.join(', ')+'.',zero&&(zero===1?'Hay un trabajo sin precio.':`Hay ${zero} trabajos sin precio.`)].filter(Boolean).join(' ');
@@ -206,6 +208,14 @@ $('n-list').onclick=async e=>{const b=e.target,n=notas().find(n=>n.id===(b.datas
  const doc=db.doc('catalog/'+n.id);await(FAB.some(f=>f.id===n.id)?doc.set({...n,off:true}):doc.delete());toast('Nota borrada de tus notas guardadas',()=>doc.set(n))};
 $('tpl').onclick=e=>{const t=e.target.dataset.t;if(t){$('d-cat').close();change('Trabajos añadidos',()=>Q.lines.push(...fromT(t)))}};
 
+// Quitar de una vez los trabajos de un gremio, o solo los que vinieron de un PDF
+let gOps=[];
+$('lines').addEventListener('click',e=>{const g=e.target.dataset.qg;if(g==null)return;const ls=Q.lines.filter(l=>l.g===+g),pdfs=new Map;ls.forEach(l=>l.b&&pdfs.set(l.b,[...(pdfs.get(l.b)||[]),l]));
+ const n=k=>k===1?'1 trabajo':k+' trabajos',tot=a=>eur(r2(a.reduce((s,l)=>s+amt(l),0)));gOps=[];
+ const op=(t,a,m)=>{gOps.push([a,m]);return`<button data-k="${gOps.length-1}" style="text-align:left;overflow-wrap:anywhere">${t}<span class="mut" style="display:block;font-weight:400">${n(a.length)} · ${tot(a)}</span></button>`};
+ $('g-h').textContent=G[g];$('g-op').innerHTML=(pdfs.size>1||pdfs.size&&[...pdfs.values()][0].length<ls.length?[...pdfs.values()].map(a=>op('Solo lo del PDF «'+esc(a[0].bn||'')+'»',a,'Quitado lo de ese PDF')).join(''):'')+op('Todo lo de '+G[g].toLowerCase(),ls,'Quitado todo lo de '+G[g].toLowerCase());$('d-g').showModal()});
+$('g-op').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const[a,m]=gOps[b.dataset.k];$('d-g').close();change(m,()=>{const x=new Set(a);Q.lines=Q.lines.filter(l=>!x.has(l))})};$('g-x').onclick=()=>$('d-g').close();
+
 // Cambiar una línea
 $('lines').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;const l=Q.lines[cur];$('l-d').value=l.d;$('l-q').value=show(l.q);$('l-p').value=l.p?show(r2(l.p)):'';$('l-r').value=l.room||'';$('l-pt').textContent=l.u==='ud'?'Precio de cada uno, sin IVA (€)':`Precio por ${l.u}, sin IVA (€)`;$('l-a').textContent=eur(amt(l));$('d-l').showModal()};
 $('lines').oninput=e=>{const i=e.target.dataset.p;if(i==null)return;const l=Q.lines[i];if(!l.q)l.q=1;l.p=num(e.target.value)/l.q;paint();touch()};
@@ -230,22 +240,25 @@ $('o-add').onclick=()=>{const d=$('o-d').value.trim();if(!d){toast('Escribe prim
 function learn(){if(!db||Q.demo)return;const by=new Map(mine.map(c=>[norm(c.d),c]));Q.lines.filter(l=>!l.x&&l.p&&l.d.trim()).forEach(l=>{const k=norm(l.d.trim()),o=by.get(k);if(o&&(o.u!==l.u||o.p===r2(l.p))||!o&&l.u!=='ud')return;const c={...(o||{id:uid(),g:l.g,d:l.d.trim(),u:l.u}),p:r2(l.p)};by.set(k,c);db.doc('catalog/'+c.id).set(c)})}
 
 // Presupuesto de un gremio
-const pane=n=>[1,2,3].forEach(i=>$('i'+i).hidden=i!==n);
+const pane=n=>[1,2,3,4].forEach(i=>$('i'+i).hidden=i!==n);
+let urls=[],doc0=null;
+function ver(r,nombre){urls.forEach(u=>URL.revokeObjectURL(u));urls=(r?.imgs||[]).map(b=>URL.createObjectURL(b));const h=urls.map((u,i)=>`<img src="${u}" alt="Página ${i+1}">`).join('');$('v-1').innerHTML=h||'<p style="padding:20px;color:#fff">No puedo enseñar este PDF, pero sí intentar leerlo.</p>';$('v-2').innerHTML=h;$('v-d').hidden=!h;$('v-d').open=false;$('v-1').classList.remove('gr');$('v-z').hidden=!h;$('v-z').textContent='Ver más grande';$('v-n').textContent=nombre||'';doc0=r?{n:nombre}:null}
+$('v-z').onclick=()=>{$('v-z').textContent=$('v-1').classList.toggle('gr')?'Ver más pequeño':'Ver más grande'};
 const err=t=>{pane(1);$('i-err').textContent=t;$('i-err').hidden=!t};
 $('b-imp').onclick=()=>{err('');$('i-off').hidden=app.puedeLeer()||!app.fotos;$('d-imp').showModal()};
-$('i-x').onclick=()=>$('d-imp').close();$('d-imp').addEventListener('close',()=>ctl?.abort());$('i-stop').onclick=()=>{ctl?.abort();err('')};
+$('i-x').onclick=()=>$('d-imp').close();$('d-imp').addEventListener('close',()=>{ctl?.abort();ver(null)});$('i-stop').onclick=()=>{ctl?.abort();err('')};
 const near=(a,b,n)=>Math.abs(a-b)<=.05+n*.01,isum=()=>r2(I.ls.reduce((s,l)=>s+l.a,0));
 function review(r){const g=G.indexOf(r.gremio);let ls=(Array.isArray(r.lineas)?r.lineas:[]).map(x=>({d:String(x.descripcion||'').slice(0,600),q:+x.cantidad>0?+x.cantidad:1,u:String(x.unidad||'ud').slice(0,8),o:Math.max(0,+x.importe||0)})).filter(l=>l.d||l.o);
  const base=+r.base||0,total=+r.total||0;if(!ls.length)ls=[{d:'',q:1,u:'ud',o:base||total}];const n=ls.length,sum=r2(ls.reduce((s,l)=>s+l.o,0));
  const pct=base&&total?[10,21].find(p=>near(base*(1+p/100),total,1)):0,con=pct&&near(sum,total,n)&&!near(sum,base,n);
- I={g,ls,base,total,iva:con?pct:0,auto:!!con,duda:!base&&total>0,falta:!!r.falta};net();
+ I={g,ls,base,total,iva:con?pct:0,auto:!!con,duda:!base&&total>0||!!r.suma,suma:!!r.suma,falta:!!r.falta};net();
  $('i-vf').hidden=!(I.auto||I.duda||(base&&!near(isum(),base,n)));pane(3);ilines();calc();$('d-imp').scrollTop=0}
 function net(){I.ls.forEach(l=>l.a=r2(l.o/(1+I.iva/100)));const goal=I.base||r2(I.total/(1+I.iva/100)),dif=r2(goal-isum()),z=I.ls.at(-1);if(I.iva&&dif&&near(isum(),goal,I.ls.length)&&z.a+dif>0)z.a=r2(z.a+dif)}
 function ilines(){$('i-lines').innerHTML=I.ls.map((l,i)=>`<div class="il" data-i="${i}"><textarea rows="2" aria-label="Concepto" data-k="d">${esc(l.d)}</textarea><input inputmode="decimal" aria-label="Precio sin IVA en euros" data-k="a" value="${l.a?show(l.a):''}" placeholder="Precio €"><button class="x" aria-label="Quitar línea">×</button></div>`).join('')}
 // x:1 marca lo que viene de un gremio, para no meterlo en su lista de trabajos
-function out(){return I.ls.filter(l=>l.d.trim()||l.a).map(l=>({d:l.d.trim(),g:I.g,u:l.u,q:l.q,p:l.a/l.q,room:'',x:1}))}
+function out(){const b=doc0?{b:uid(),bn:doc0.n}:{};return I.ls.filter(l=>l.d.trim()||l.a).map(l=>({...b,d:l.d.trim(),g:I.g,u:l.u,q:l.q,p:l.a/l.q,room:'',x:1}))}
 function calc(){const sum=isum(),goal=I.base||r2(I.total/(1+I.iva/100));$('i-t').textContent=eur(sum);
- const w=[I.auto&&`El papel traía los precios con el ${I.iva} % de IVA. Ya se lo he quitado.`,I.falta&&'Hay partes que no se leen bien. Compruébalo todo con el papel.',goal&&!near(sum,goal,I.ls.length)&&`Las líneas suman ${eur(sum)}, pero en el papel pone ${eur(goal)}${I.base?' sin IVA':''}. Repasa los precios.`,I.duda&&'No veo claro si los precios llevan IVA. Míralo en el papel y márcalo abajo.'].filter(Boolean);$('i-w').hidden=!w.length;$('i-w').textContent=w.join(' ');
+ const w=[I.auto&&`El papel traía los precios con el ${I.iva} % de IVA. Ya se lo he quitado.`,I.suma&&'No encuentro en el papel un total que cuadre con estas líneas. Puede faltar o sobrar alguna: compáralas con el PDF.',doc0&&Q.lines.some(l=>l.bn===doc0.n)&&'Ojo: ya has añadido antes un PDF con este mismo nombre.',I.falta&&'Hay partes que no se leen bien. Compruébalo todo con el papel.',goal&&!near(sum,goal,I.ls.length)&&`Las líneas suman ${eur(sum)}, pero en el papel pone ${eur(goal)}${I.base?' sin IVA':''}. Repasa los precios.`,I.duda&&'No veo claro si los precios llevan IVA. Míralo en el papel y márcalo abajo.'].filter(Boolean);$('i-w').hidden=!w.length;$('i-w').textContent=w.join(' ');
  $('i-g').innerHTML=G.map((n,i)=>`<button data-v="${i}">${n}</button>`).join('');press('i-g',I.g);press('i-v',I.duda?null:I.iva)}
 $('i-lines').oninput=e=>{const l=I.ls[e.target.closest('.il').dataset.i];if(e.target.dataset.k==='a'){l.a=num(e.target.value);l.o=l.a*(1+I.iva/100)}else l.d=e.target.value;calc()};
 $('i-lines').onclick=e=>{if(!e.target.matches('.x'))return;I.ls.splice(e.target.closest('.il').dataset.i,1);ilines();calc()};
@@ -254,39 +267,43 @@ $('i-g').onclick=e=>{if(e.target.dataset.v){I.g=+e.target.dataset.v;calc()}};
 $('i-v').onclick=e=>{if(e.target.dataset.v){I.iva=+e.target.dataset.v;I.duda=I.auto=false;net();ilines();calc()}};
 const toastIn=t=>{$('i-w').hidden=false;$('i-w').textContent=t;$('i-w').scrollIntoView({block:'center'})};
 $('i-ok').onclick=()=>{if(I.g<0)return toastIn('Elige arriba de qué gremio es.');if(I.duda)return toastIn('Marca abajo si los precios del papel llevan IVA.');const o=out();if(!o.length)return toastIn('Falta escribir los conceptos.');if(o.some(l=>!l.d))return toastIn('Hay un precio sin concepto.');$('d-imp').close();change('Añadido al presupuesto',()=>Q.lines.push(...o))};
-$('i-hand').onclick=()=>review({lineas:[{descripcion:'',importe:0}]});
-$('i-demo').onclick=()=>review({gremio:'Electricidad',lineas:[{descripcion:'Cambiar cuadro eléctrico',cantidad:1,importe:480},{descripcion:'Punto de enchufe con línea y mecanismo',cantidad:6,importe:360},{descripcion:'Punto de luz',cantidad:4,importe:160}],base:1000,total:1210});
+$('i-hand').onclick=()=>{ver(null);review({lineas:[{descripcion:'',importe:0}]})};
+$('i-demo').onclick=()=>{ver(null);review({gremio:'Electricidad',lineas:[{descripcion:'Cambiar cuadro eléctrico',cantidad:1,importe:480},{descripcion:'Punto de enchufe con línea y mecanismo',cantidad:6,importe:360},{descripcion:'Punto de luz',cantidad:4,importe:160}],base:1000,total:1210})};
 const js=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
 const jpg=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(),'image/jpeg',.85));
 // Lee la tabla de un PDF sin ayuda externa. Solo da el resultado por bueno si las líneas suman un total que aparece en el papel.
 const EUR=/\d{1,3}(?:\.\d{3})+,\d{2,3}|\d+,\d{2,3}/g;
 function filas(items){const f=[];items.filter(i=>i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y).forEach(i=>{const u=f.at(-1);u&&Math.abs(u.y-i.y)<=3?u.t.push(i):f.push({y:i.y,t:[i]})});return f.map(u=>u.t.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' '))}
-function tabla(paginas){const ls=[],fin=[],todo=paginas.flat().join('\n');let hay=false;
- for(const pg of paginas){const c=pg.findIndex(t=>/(descripci|art[ií]culo|concepto)/i.test(t)&&/(importe|precio|total)/i.test(t));if(c<0&&!hay){fin.push(...pg);continue}hay=true;let dentro=true;
+function tabla(paginas,todas){const ls=[],fin=[],todo=paginas.flat().join('\n');let hay=false;
+ for(const pg of paginas){const c=todas?-1:pg.findIndex(t=>/(descripci|art[ií]culo|concepto)/i.test(t)&&/(importe|precio|total)/i.test(t));if(c<0&&!hay&&!todas){fin.push(...pg);continue}hay=true;let dentro=true;
   for(const t of pg.slice(c+1)){if(dentro&&/^(este presupuesto|importe bruto|base imp|sub ?-?total|total|suma|i\.?v\.?a\b|nota|forma de pago|vencimiento|observaciones|validez)/i.test(t))dentro=false;if(!dentro){fin.push(t);continue}
    const m=t.match(/^(.*?)\s*((?:-?(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2,3}\s*(?:€|%)?\s*)+)$/);
    if(m&&/[a-záéíóúñ]{2}/i.test(m[1])){const a=m[2].match(/-?[\d.]+,\d{2,3}/g),d=m[1].match(/^(?:[A-Z]{1,3}\d{1,4}\s+|\d+\.\d+\s+)?(?:(\d+(?:,\d+)?)\s+)?(?:(uds?|u|m2|m²|ml|m|h|pa)\b\.?\s+)?(.+)$/i);if(a.at(-1)[0]==='-')return null;
     ls.push({descripcion:d[3],cantidad:d[1]?num(d[1]):1,unidad:({m2:'m²','m²':'m²',ml:'ml',m:'ml',h:'h'})[(d[2]||'').toLowerCase()]||'ud',importe:num(a.at(-1))})}
    else if(ls.length&&/[a-záéíóúñ0-9]/i.test(t)&&!/^-->/.test(t))ls.at(-1).descripcion+=' '+t}}
- if(!ls.length)return null;const S=r2(ls.reduce((s,l)=>s+l.importe,0)),v=(fin.join(' ').match(EUR)||[]).map(num),esta=n=>v.some(x=>Math.abs(x-n)<.025);if(!S||!esta(S))return null;
+ if(!ls.length)return null;const S=r2(ls.reduce((s,l)=>s+l.importe,0)),v=(fin.join(' ').match(EUR)||[]).map(num),esta=n=>v.some(x=>Math.abs(x-n)<.025);if(!S||!esta(S)&&todas)return null;const seguro=esta(S);
  ls.forEach(l=>l.descripcion=l.descripcion.replace(/\s+([,.;)])/g,'$1').trim());
  const P=[1.1,1.21],mas=P.find(p=>esta(r2(S*p))),menos=P.find(p=>esta(r2(S/p))),sin=/(no\s+est[aá]\s+inclu|no\s+inclu|sin|m[aá]s|\+|incrementar)[^.\n]{0,60}\bi\.?v\.?a/i.test(todo);
  const G2=[/alba[ñn]il|tabique|pladur|alicat|escombr/gi,/fontaner|grifer|inodoro|desag|radiador|caldera|calefacc|ducha/gi,/el[eé]ctric|enchufe|interruptor|downlight|magnetot|conmutador/gi,/pintura|pintar|pl[aá]stica/gi].map(x=>(todo.match(x)||[]).length),g=Math.max(...G2);
+ if(!seguro)return{gremio:g?G[G2.indexOf(g)]:null,lineas:ls,base:null,total:null,suma:true};
  return{gremio:g?G[G2.indexOf(g)]:null,lineas:ls,base:mas||sin&&!menos?S:menos?r2(S/menos):null,total:mas?r2(S*mas):mas||sin&&!menos?null:S}}
 async function read(files,max){const imgs=[],pgs=[];let text='',cut=false;
  for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){const B='';if(!window.pdfjsLib){await js(B+'pdf.min.js');await js(B+'pdf.worker.min.js')}
    const d=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
    for(let i=1;i<=d.numPages;i++){const p=await d.getPage(i),tc=await p.getTextContent(),t=tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('');text+=`\n[página ${i}]\n`+t;pgs.push(filas(tc.items));
-    if(imgs.length<max){const v=p.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;imgs.push(await jpg(c))}else if(t.trim().length<40)cut=true}}
+    if(imgs.length<max)try{const v0=p.getViewport({scale:1}),v=p.getViewport({scale:Math.min(3,1400/v0.width)}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;imgs.push(await jpg(c));c.width=c.height=0}catch(x){console.warn('vista',x?.message)}else if(t.trim().length<40)cut=true}}
   else if(imgs.length<max){const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);imgs.push(await jpg(c))}else cut=true}
- return{imgs,tab:files.length===1&&pgs.length?tabla(pgs):null,text:text.slice(0,60000),cut:cut||text.length>60000}}
+ return{imgs,tab:files.length===1&&pgs.length?tabla(pgs)||tabla(pgs,true):null,text:text.slice(0,60000),cut:cut||text.length>60000}}
+$('v-no').onclick=()=>{ver(null);err('');$('i-file').click()};
 $('i-file').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;pane(2);$('i-st').textContent='Abriendo el archivo…';const my=ctl=new AbortController();
- let r;try{r=await read(files,8)}catch{return my.signal.aborted||err('No he podido abrir ese archivo. Prueba con una foto o con otro PDF.')}
- if(my.signal.aborted)return;if(r.tab)return review(r.tab);if(!r.imgs.length&&r.text.trim().length<40)return err('No he encontrado nada que leer. Puedes escribirlo a mano.');
+ let r;try{r=await read(files,8)}catch(x){console.warn(x?.message);return my.signal.aborted||err(x?.name==='PasswordException'?'Este PDF tiene contraseña. Pide que te lo manden sin ella.':'No he podido abrir ese archivo. Prueba con otro PDF.')}
+ if(my.signal.aborted)return;ver(r,files.map(f=>f.name).join(', '));pane(4);$('d-imp').scrollTop=0;$('v-ok').onclick=()=>leer(r,my)};
+async function leer(r,my){if(r.tab)return review(r.tab);
+ if(!app.fotos){review({lineas:[{descripcion:'',importe:0}]});return toastIn(r.text.trim().length<40?'Este PDF es una foto escaneada y no puedo copiar los precios. Ábrelo aquí abajo y escríbelos a mano.':'No encuentro los precios en este PDF. Ábrelo aquí abajo y escríbelos a mano.')}
  $('i-st').textContent='Leyendo el presupuesto…';
- try{if(!app.fotos)return err('No he podido leer este PDF con seguridad. Escríbelo a mano.');const a=await app.leer(r.imgs,r.text,my.signal);if(my.signal.aborted)return;
+ pane(2);try{const a=await app.leer(r.imgs,r.text,my.signal);if(my.signal.aborted)return;
   if(!a||a.error||typeof a!=='object')return err('Esto no parece un presupuesto. Prueba con otra foto, más cerca y con buena luz.');if(r.cut)a.falta=true;review(a)}
- catch(x){if(x?.code==='cancelled')return;err({rate_limited:'Hoy ya se han leído muchos papeles. Prueba mañana o escríbelo a mano.',sin_red:'No hay conexión a internet. Prueba luego o escríbelo a mano.',not_granted:'Hay que volver a entrar con tu correo y contraseña.'}[x?.code]||'No he podido leerlo. Prueba otra vez con una foto más clara, o escríbelo a mano.')}};
+ catch(x){if(x?.code==='cancelled')return;err({rate_limited:'Hoy ya se han leído muchos papeles. Prueba mañana o escríbelo a mano.',sin_red:'No hay conexión a internet. Prueba luego o escríbelo a mano.',not_granted:'Hay que volver a entrar con tu correo y contraseña.'}[x?.code]||'No he podido leerlo. Prueba otra vez con una foto más clara, o escríbelo a mano.')}}
 
 function pdf(){const D=new jspdf.jsPDF({unit:'mm',format:'a4'}),L=18,R=192,W=['bold','italic','normal','bolditalic'];let y;
  const clean=s=>String(s).replace(/[\u00a0\u202f]/g,' ').replace(/−/g,'-'),T=(s,x,yy,st='normal',z=10,o)=>{D.setFont('helvetica',st);D.setFontSize(z);D.text(clean(s),x,yy,o)},right={align:'right'};
@@ -312,7 +329,7 @@ try{const s=JSON.parse(localStorage.getItem('draft'));if(s?.lines)last=s}catch{}
 if(last)Q=last;go(0);
 function empresa(e){EMP=e||{};LOGO=EMP.logo||'';CO=EMP.lines||[];TPL=EMP.tpl||{};const m=document.querySelector('.top img');m.hidden=!LOGO;if(LOGO)m.src=LOGO;m.alt=EMP.name||'';$('tpl').hidden=!TPL.bano}
 db=app.db;
-if(!app.fotos){$('i-file').accept='application/pdf';$('i-lab').firstChild.data='Elegir el PDF';$('i1').querySelector('p').textContent='Elige el PDF que te han mandado. Copio los conceptos y los precios sin IVA.';$('b-imp').querySelector('small').textContent='Electricista, fontanero… Con el PDF que te manden'}
+if(!app.fotos){$('i-file').accept='application/pdf';$('i-file').multiple=false;$('i-lab').firstChild.data='Elegir el PDF';$('i1').querySelector('p').textContent='Elige el PDF que te han mandado. Copio los conceptos y los precios sin IVA.';$('b-imp').querySelector('small').textContent='Electricista, fontanero… Con el PDF que te manden'}
 db.collection('company').onSnapshot(s=>{empresa(s.docs[0]?.data());if(step)paint()});
 db.collection('catalog').onSnapshot(s=>{const t=s.docs.map(d=>d.data());notasDB=t.filter(c=>c.nota);mine=t.filter(c=>!c.nota).sort((a,b)=>a.g-b.g);verNotas();if($('d-cat').open)cat()});
 db.collection('quotes').onSnapshot(s=>{saved=s.docs.map(d=>d.data()).sort((a,b)=>b.at-a.at);if(!step)home()});
